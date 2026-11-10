@@ -1,6 +1,7 @@
 name: tfm
 channels:
   - conda-forge
+  - nodefaults
 dependencies:
   - python=3.12.16
   - numpy=2.5.4

@@ -1,0 +1,15 @@
+# Third party data: downloaded separately (see README)
+data/
+
+# Python
+__pycache__/
+*.__pyc
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# Trained models
+models/
+
+# Local editor config
+.vscode/

@@ -3,7 +3,7 @@ data/
 
 # Python
 __pycache__/
-*.__pyc
+*.pyc
 
 # Jupyter notebooks
 .ipynb_checkpoints/

@@ -15,7 +15,7 @@ class KNNPositioning(BaseEstimator):
 
     def __init__(self, k=1, metric="euclidean", weights="uniform", label_rule="vote",
                  include_ties=True, common_ap=False):
-        self.k = k  
+        self.k = k
         self.metric = metric  # "euclidean", "manhattan" or "braycurtis" (Sørensen)
         self.weights = weights  # "uniform": all neighbours count the same; "distance": closer ones count more
         self.label_rule = label_rule  # building and floor by "vote" or "mean" (rounded mean)
@@ -32,12 +32,14 @@ class KNNPositioning(BaseEstimator):
         """Predicts building, floor and coordinates for signals X"""
         X = np.asarray(X, dtype=float)
         dist = pairwise_distances(X, self.X_, metric=self.metric)  # 1) all distances: row i = new fingerprint i, column j = training j
+        if self.common_ap:  # 2) optional filter, all new fingerprints at once
+            shares_all = ((X > 0).astype(float) @ (self.X_ > 0).astype(float).T) > 0  # True when training and new fingerprint share at least one WAP
         rows = []
-        for x, d in zip(X, dist):
-            if self.common_ap:  # 2) optional filter
-                shares = (self.X_[:, x > 0] > 0).any(axis=1)  # True when sharing at least one WAP
+        for i, d in enumerate(dist):  # i = number of the new fingerprint, d = its distances
+            if self.common_ap:
+                shares = shares_all[i]
                 if shares.any():
-                    d = np.where(shares, d, np.inf) 
+                    d = np.where(shares, d, np.inf)  # infinite distance for fingerprints with no common WAPs
             n = min(self.k, int(np.isfinite(d).sum()))  # 3) k neighbours or fewer if there are not enough candidates
             if self.include_ties:
                 limit = np.partition(d, n - 1)[n - 1]  # distance of the k-th closest without sorting everything
@@ -45,10 +47,10 @@ class KNNPositioning(BaseEstimator):
             else:
                 idx = np.argsort(d, kind="stable")[:n]  # exactly the k closest; equal distances keep row order
             if self.weights == "distance":  # 4) weight of each neighbour
-                w = 1 / (d[idx] + WEIGHT_EPS)  # Inverse distance, WEIGHT_EPS avoids dividing by 0
+                w = 1 / (d[idx] + WEIGHT_EPS)  # inverse distance, WEIGHT_EPS avoids dividing by 0
             else:
                 w = np.ones(len(idx))  # every neighbour counts the same
-            w = w / w.sum() 
+            w = w / w.sum()
             nb = self.y_[idx]  # 5) the neighbours answers, one row each
             rows.append([self._label(nb[:, 0], w),  # building
                          self._label(nb[:, 1], w),  # floor
@@ -63,4 +65,3 @@ class KNNPositioning(BaseEstimator):
         values = np.unique(labels)  # different labels among the neighbours, sorted
         votes = [w[labels == v].sum() for v in values]  # total weight of each label
         return values[np.argmax(votes)]  # most voted, a draw goes to the first label
-    

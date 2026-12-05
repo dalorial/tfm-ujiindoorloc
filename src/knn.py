@@ -7,7 +7,7 @@ from sklearn.metrics import pairwise_distances  # distances between two sets of 
 from src.data import TARGET_COLS  
 
 TIE_TOL = 1e-12  # two distances closer than this count as equal
-WEIGHT_EPS = 1e-9 # added to distances before inverting them, avoids dividing by 0
+WEIGHT_EPS = 1e-9  # added to distances before inverting them, avoids dividing by 0
 
 
 class KNNPositioning(BaseEstimator):
@@ -24,16 +24,17 @@ class KNNPositioning(BaseEstimator):
 
     def fit(self, X, y):
         """k-NN stores the radio map"""
-        self.X_ = np.asarray(X, dtype=float)
+        self.X_ = np.ascontiguousarray(X, dtype=float)  # stored by rows: Bray-Curtis reads each fingerprint in one block of memory
+        self.null_ = self.X_.min()  # value of not detected WAPs, lowest in every representation
         self.y_ = y[TARGET_COLS].to_numpy(dtype=float)
         return self
 
     def predict(self, X):
         """Predicts building, floor and coordinates for signals X"""
-        X = np.asarray(X, dtype=float)
+        X = np.ascontiguousarray(X, dtype=float)
         dist = pairwise_distances(X, self.X_, metric=self.metric)  # 1) all distances: row i = new fingerprint i, column j = training j
         if self.common_ap:  # 2) optional filter, all new fingerprints at once
-            shares_all = ((X > 0).astype(float) @ (self.X_ > 0).astype(float).T) > 0  # True when training and new fingerprint share at least one WAP
+            shares_all = ((X > self.null_).astype(float) @ (self.X_ > self.null_).astype(float).T) > 0  # True when training and new fingerprint share at least one WAP
         rows = []
         for i, d in enumerate(dist):  # i = number of the new fingerprint, d = its distances
             if self.common_ap:

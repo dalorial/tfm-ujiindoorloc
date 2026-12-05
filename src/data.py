@@ -33,3 +33,24 @@ def to_positive(df):
     """Signals as positive numbers: not detected = 0, weakest signal (-104 dBm) = 1, strongest (0 dBm) = 105""" 
     X = df[wap_columns(df)].to_numpy()
     return np.where( X == NOT_DETECTED, 0, X + 105)
+
+def to_exponential(df, alpha=24):
+    """Exponential representation (Torres-Sospedra et al., 2015): not detected = exp(-105/alpha) = 0.0126, strongest (0 dBm) = 1"""
+    X = to_positive(df)
+    return np.exp(X / alpha) / np.exp(105 / alpha)
+
+def to_powed(df, beta=np.e):
+    """Powed representation (Torres-Sospedra et al., 2015): not detected = 0, strongest (0 dBm) = 1"""
+    X = to_positive(df)
+    return X ** beta / 105 ** beta
+
+def to_max_diff(df):
+    """Alternative representation: difference of every value to the strongest WAP of its fingerprint.
+    Strongest WAP = 0; not detected (-105 dBm) = maximum + 105"""
+    X = to_positive(df)
+    return X.max(axis=1, keepdims=True) - X
+
+def to_max_relative(df):
+    """Same differences as to_max_diff for detected WAPs, but strongest = 105 and not detected = 0 (positive scale)"""
+    X = to_positive(df)
+    return np.where(X == 0, 0, X + 105 - X.max(axis=1, keepdims=True))

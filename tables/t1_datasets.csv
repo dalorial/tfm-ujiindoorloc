@@ -1,0 +1,4 @@
+,fingerprints,positions,phones,known phone (%),days,first day,last day
+training (UJI 1),19861,933,16,100.0,6,2013-05-30,2013-06-20
+validation,1111,1074,11,35.733573357335736,9,2013-09-19,2013-10-08
+blind test,5179,,7,14.520177640471132,4,2013-11-29,2015-03-31

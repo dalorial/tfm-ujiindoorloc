@@ -1,0 +1,6 @@
+pair,lower mean,mean diff (m),session interval (m),t,Wilcoxon,McNemar,verdict
+knn vs random_forest,knn,-3.06,-4.32 to -2.17,≠,≠,=,knn better
+knn vs xgboost,knn,-4.34,-6.11 to -3.10,≠,≠,≠,knn better
+knn vs mlp,knn,-3.18,-4.07 to -2.47,≠,≠,=,knn better
+knn vs svm,knn,-11.02,-14.50 to -7.40,≠,≠,=,knn better
+random_forest vs mlp,random_forest,-0.12,-0.55 to 0.49,=,≠,=,no significant difference
